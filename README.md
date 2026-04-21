@@ -262,6 +262,31 @@ vercel
 - Build Command 填 `npm run build`
 - Output Directory 填 `dist`
 
+### GitHub push 自動部署流程
+
+本專案已正式接上 GitHub 與 Vercel，自動部署已驗證可用。
+
+目前連動資訊：
+
+- GitHub Repo：`fire1192335-droid/fire-equipment-dashboard`
+- Vercel Project：`fire-equipment-dashboard-deploy`
+- 正式網址：[https://fire-equipment-dashboard-deploy.vercel.app](https://fire-equipment-dashboard-deploy.vercel.app)
+
+日後更新流程：
+
+```bash
+git add .
+git commit -m "你的變更說明"
+git push origin main
+```
+
+說明：
+
+- 推送到 `main` 後，Vercel 會自動觸發新的正式部署
+- 若推送其他分支，Vercel 會建立對應的 preview deployment
+- 可到 Vercel 專案後台查看每次部署的建置紀錄與錯誤訊息
+- 本地 `.vercel/` 為 Vercel 連結設定，已加入 `.gitignore`，不需要提交到 GitHub
+
 ## 備註
 
 - 本專案介面為繁體中文
