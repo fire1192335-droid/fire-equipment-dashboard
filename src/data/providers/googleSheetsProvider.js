@@ -30,18 +30,47 @@ const fetchSheetRows = async (sheetName) => {
   return parsed.data;
 };
 
+const fetchOptionalSheetRows = async (sheetName) => {
+  try {
+    return await fetchSheetRows(sheetName);
+  } catch (_error) {
+    return [];
+  }
+};
+
 export const googleSheetsProvider = {
   id: "googleSheets",
   label: "Google Sheet",
   async load() {
-    const [equipmentRows, repairRows] = await Promise.all([
+    const [
+      equipmentRows,
+      repairRows,
+      consumableMasterRows,
+      consumableInventoryRows,
+      consumableRestockRows,
+      vehicleMasterRows,
+      vehicleMaintenanceRows,
+      vehicleRepairRows,
+    ] = await Promise.all([
       fetchSheetRows(appConfig.sheetNames.equipment),
       fetchSheetRows(appConfig.sheetNames.repairs),
+      fetchOptionalSheetRows(appConfig.sheetNames.consumableMaster),
+      fetchOptionalSheetRows(appConfig.sheetNames.consumableInventory),
+      fetchOptionalSheetRows(appConfig.sheetNames.consumableRestock),
+      fetchOptionalSheetRows(appConfig.sheetNames.vehicleMaster),
+      fetchOptionalSheetRows(appConfig.sheetNames.vehicleMaintenance),
+      fetchOptionalSheetRows(appConfig.sheetNames.vehicleRepair),
     ]);
 
     return {
       equipmentRows,
       repairRows,
+      consumableMasterRows,
+      consumableInventoryRows,
+      consumableRestockRows,
+      vehicleMasterRows,
+      vehicleMaintenanceRows,
+      vehicleRepairRows,
     };
   },
 };

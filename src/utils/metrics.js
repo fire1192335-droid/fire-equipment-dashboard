@@ -29,7 +29,9 @@ const groupDistinctEquipmentByUnit = (items) => {
   const map = new Map();
 
   items.forEach((item) => {
-    if (!item.unit || !item.equipmentId) {
+    const equipmentId = item.equipmentId ?? item.id;
+
+    if (!item.unit || !equipmentId) {
       return;
     }
 
@@ -37,7 +39,7 @@ const groupDistinctEquipmentByUnit = (items) => {
       map.set(item.unit, new Set());
     }
 
-    map.get(item.unit).add(item.equipmentId);
+    map.get(item.unit).add(equipmentId);
   });
 
   return [...map.entries()]
@@ -340,6 +342,9 @@ export const buildDashboardMetrics = ({ equipment, repairs }) => {
   const disabledEquipmentCount = equipment.filter(
     (item) => item.isDisabled || disabledEquipmentIds.has(item.id),
   ).length;
+  const availableEquipmentCount = equipment.filter(
+    (item) => item.isAvailable && !item.isDisabled && !disabledEquipmentIds.has(item.id),
+  ).length;
 
   const averageRepairDays = average(
     repairs.filter((item) => item.repairDays > 0).map((item) => item.repairDays),
@@ -401,7 +406,7 @@ export const buildDashboardMetrics = ({ equipment, repairs }) => {
   return {
     summary: {
       totalEquipment: equipment.length,
-      availableEquipment: equipment.filter((item) => item.isAvailable).length,
+      availableEquipment: availableEquipmentCount,
       disabledEquipment: disabledEquipmentCount,
       openRepairs: openRepairs.length,
       overdueOpenRepairs: overdueOpenRepairs.length,
@@ -429,7 +434,7 @@ export const buildDashboardMetrics = ({ equipment, repairs }) => {
       caseStatusDistribution: groupCounts(repairs, (item) => item.caseStatus),
       categoryDistribution: groupCounts(equipment, (item) => item.category),
       disabledByUnit: groupDistinctEquipmentByUnit(
-        openRepairs.filter((item) => item.isDisabled),
+        equipment.filter((item) => item.isDisabled || disabledEquipmentIds.has(item.id)),
       ),
       openByUnit: groupCounts(openRepairs, (item) => item.unit),
       vendorAverageRepairDays: groupAverage(repairs, "vendor", "repairDays"),

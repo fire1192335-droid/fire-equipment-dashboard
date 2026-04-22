@@ -1,6 +1,6 @@
 # 消防裝備器材管制儀表板
 
-這是一個以 `Vite + Vanilla JavaScript` 製作的消防裝備器材管制儀表板，重點放在容易部署、容易維護、資料來源可替換。首頁整合裝備主檔、送修案件、停用狀態與戰備風險，並提供全站共用篩選器，讓 KPI、圖表、明細表同步更新。
+這是一個以 `Vite + Vanilla JavaScript` 製作的消防裝備器材管制儀表板，重點放在容易部署、容易維護、資料來源可替換。首頁整合裝備主檔、送修案件、停用狀態與戰備風險，並提供全站共用篩選器，讓 KPI、圖表、明細表同步更新；目前也已加入「器材管理頁」、「救護耗材頁」與「車輛戰力頁」。
 
 ## 功能概覽
 
@@ -9,6 +9,9 @@
 - 日常管理面板：大隊／分隊視角切換、單位戰備燈號、替代裝備到位率、今日督辦清單、近期應檢裝備
 - 圖表區：案件狀態分布、器材類別分布、各分隊停用件數、各分隊未結案件數、各維修廠商平均送修天數、每月報修件數趨勢、每月結案件數趨勢
 - 明細表：逾期未結案件、影響戰備案件、待驗收案件、重複送修裝備、最新報修案件
+- 器材管理頁：器材主檔總覽、停用與檢修裝備、應檢與逾檢清單、保固到期提醒、高頻送修熱點、各單位器材壓力
+- 救護耗材頁：低庫存、即將到期、已過期、補貨建議與補貨追蹤
+- 車輛戰力頁：可用率、不可用車輛、保養與驗車提醒、待修清單
 - 全站篩選器：日期區間、所屬單位、器材類別、故障等級、案件狀態、維修廠商、是否影響戰備、是否停用
 - 資料來源：優先讀取 Google Sheet，失敗時自動回退到本地 mock data
 
@@ -24,7 +27,8 @@
    ├─ styles
    │  └─ main.css
    ├─ config
-   │  └─ appConfig.js
+   │  ├─ appConfig.js
+   │  └─ dataDictionary.js
    ├─ data
    │  ├─ dataService.js
    │  ├─ mock
@@ -35,13 +39,19 @@
    │     └─ mockProvider.js
    ├─ components
    │  ├─ dashboard.js
+   │  ├─ consumables.js
+   │  ├─ equipment.js
+   │  ├─ vehicles.js
    │  └─ tables.js
    └─ utils
       ├─ charts.js
+      ├─ consumableMetrics.js
+      ├─ equipmentMetrics.js
       ├─ filters.js
       ├─ formatters.js
       ├─ metrics.js
-      └─ normalizers.js
+      ├─ normalizers.js
+      └─ vehicleMetrics.js
 ```
 
 ## 儀表板資訊架構
@@ -50,6 +60,7 @@
    Google Sheet 公開 CSV 與 mock JSON 兩種 provider。
 2. `正規化層`
    統一日期、是/否、數值欄位，並補出衍生欄位如 `isClosed`、`isOverdue`、`needsAcceptance`。
+   若 `Repair_Control` 缺少器材名稱、類別、單位、位置、責任人，會由 `Equipment_Master` 反查補值。
 3. `篩選層`
    集中處理全站篩選條件，避免各元件各自寫判斷。
 4. `統計層`
@@ -67,6 +78,9 @@
 - 新增「單位戰備燈號」，把未結、逾期、影響戰備、停用裝備綜合成單位風險排序
 - 新增「替代裝備到位率」面板，清楚顯示影響戰備案件中，替代裝備已到位／未到位的覆蓋率
 - 新增「近期應檢裝備」，更符合器材承辦人每日巡檢與排程情境
+- 新增「器材管理頁」，集中整理主檔、配置位置、檢查週期、保固到期與高頻送修裝備
+- 新增「救護耗材頁」，集中整理低庫存、即將到期、已過期與補貨建議
+- 新增「車輛戰力頁」，集中整理可用率、待修清單、保養排程與驗車提醒
 - 戰備狀態分級規則已集中到 `readinessRiskRules`，可直接調整權重、燈號門檻、近期應檢天數與督辦件數
 - 器材類別重要度已可設定倍率，像 SCBA、偵測器、無線電可比一般器材更快拉高風險分數
 
@@ -153,6 +167,91 @@
 - `故障現象`
 - `維修內容`
 - `警示`
+
+## Google Sheets Schema 與 KPI Mapping
+
+目前首頁總覽頁已依 `Google Sheets 模板 + repo adapter` 對齊，設定集中在：
+
+- [src/config/dataDictionary.js](/C:/Users/joeya/Documents/裝備器材控管/src/config/dataDictionary.js)
+- [src/utils/normalizers.js](/C:/Users/joeya/Documents/裝備器材控管/src/utils/normalizers.js)
+- [src/data/dataService.js](/C:/Users/joeya/Documents/裝備器材控管/src/data/dataService.js)
+
+### 工作表、主鍵與日期欄位
+
+- `Equipment_Master`
+  主鍵：`裝備編號`
+  日期欄位：`購置日期`、`保固到期`、`最近檢查日`、`下次檢查日`
+- `Repair_Control`
+  主鍵：`案件編號`
+  關聯鍵：`裝備編號`
+  日期欄位：`報修日期`、`預估完成日`、`實際完成日`、`復役日期`
+- `Consumable_Master`
+  主鍵：`耗材編號`
+  日期欄位：`建檔日期`
+- `Consumable_Inventory`
+  主鍵：`庫存批號`
+  關聯鍵：`耗材編號`
+  日期欄位：`到期日`、`最近補貨日`、`最近領用日`
+- `Consumable_Restock`
+  主鍵：`補貨單號`
+  關聯鍵：`耗材編號`
+  日期欄位：`申請日期`、`預計到貨日`、`實際到貨日`
+- `Vehicle_Master`
+  主鍵：`車號`
+  日期欄位：`掛牌日期`、`最近保養日`、`下次保養日`、`保險到期日`、`驗車到期日`
+- `Vehicle_Maintenance`
+  主鍵：`保養單號`
+  關聯鍵：`車號`
+  日期欄位：`保養日期`、`下次保養日`、`建立日期`
+- `Vehicle_Repair`
+  主鍵：`維修單號`
+  關聯鍵：`車號`
+  日期欄位：`報修日期`、`預估完成日`、`實際完成日`、`復役日期`
+
+### 首頁 KPI 目前採用的 mapping
+
+- `總裝備數`
+  來源：`Equipment_Master.裝備編號`
+- `正常可用裝備數`
+  來源：`Equipment_Master.目前狀態` + `Repair_Control.是否停用/是否結案`
+- `停用裝備數`
+  來源：`Equipment_Master.目前狀態/戰備狀態` + `Repair_Control.是否停用/是否結案`
+- `未結送修案件數`
+  來源：`Repair_Control.是否結案`
+  若空白，依 `案件狀態`、`驗收結果`、`復役日期` 推導
+- `逾期未結案件數`
+  來源：`Repair_Control.逾期天數`
+  若空白，依 `預估完成日` 回推
+- `影響戰備案件數`
+  來源：`Repair_Control.是否影響戰備`
+- `待驗收案件數`
+  來源：`Repair_Control.驗收結果` + `案件狀態`
+- `平均送修天數`
+  來源：`Repair_Control.送修天數`
+  若空白，依 `報修日期` 到 `實際完成日/復役日期/今天` 推導
+
+### 前端 adapter 目前補值規則
+
+- `案件編號`
+  若空白，依模板規則補成 `SR-{資料列序號}`
+- `器材名稱`、`類別`、`所屬單位`、`配置位置`、`責任人`
+  若 `Repair_Control` 空白，從 `Equipment_Master` 依 `裝備編號` 反查
+- `替代裝備是否到位`
+  若空白且案件影響戰備，存在 `替代裝備編號` 視為已到位，否則視為未到位
+- `是否結案`
+  若空白，`案件狀態 = 驗收完成/已報廢` 或 `驗收結果 = 通過` 且已有 `復役日期` 時視為結案
+- `警示`
+  若空白，優先顯示 `需補替代裝備`，其次顯示 `已逾期`
+- `使用年數`
+  若空白，依 `YEAR(今天) - YEAR(購置日期)` 推導
+
+### 目前已知假設
+
+- 尚未直接讀到 Notion 規格內容，首頁 mapping 先依公開 Google Sheets 模板與 repo 行為統一
+- 若 Google Sheets 本身已有公式結果，前端優先使用工作表值；沒有時才使用 adapter 補值
+- 這一版先把首頁總覽頁資料定義整理穩定，後續器材、耗材、車輛、異常頁可沿用同一套 adapter
+- 目前沒有獨立的「器材庫存表」與「保養表」，器材管理頁先以 `Equipment_Master` 的配置/檢查/保固欄位，加上 `Repair_Control` 的送修紀錄推導庫存與保養風險
+- 耗材與車輛目前尚未對應到公開 Google Sheets 工作表，因此先以建議 schema 搭配本地 mock data 提供完整頁面；之後補上工作表後，只要接入 provider 即可切換為真實資料
 
 ## 內建資料處理邏輯
 

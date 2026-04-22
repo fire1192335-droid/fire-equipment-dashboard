@@ -147,3 +147,33 @@ export const renderCharts = (refs, chartData) => {
     appConfig.chartPalette.safe,
   );
 };
+
+export const renderEquipmentCharts = (refs, chartData) => {
+  makeDoughnutChart(refs.currentStatusChart, "器材狀態分布", chartData.currentStatusDistribution);
+  makeDoughnutChart(
+    refs.readinessStatusChart,
+    "戰備狀態分布",
+    chartData.readinessStatusDistribution,
+  );
+  makeBarChart(refs.categoryChart, "器材類別分布", chartData.categoryDistribution, true);
+  makeBarChart(refs.unitChart, "各單位器材數", chartData.unitDistribution, true);
+  makeDoughnutChart(
+    refs.inspectionStatusChart,
+    "檢查排程狀態",
+    chartData.inspectionStatusDistribution,
+  );
+};
+
+export const renderConsumableCharts = (refs, chartData) => {
+  makeBarChart(refs.categoryChart, "耗材類別分布", chartData.categoryDistribution, true);
+  makeBarChart(refs.unitChart, "各單位耗材品項數", chartData.unitDistribution, true);
+  makeDoughnutChart(refs.expiryStatusChart, "效期狀態分布", chartData.expiryStatusDistribution);
+  makeDoughnutChart(refs.stockStatusChart, "庫存狀態分布", chartData.stockStatusDistribution);
+};
+
+export const renderVehicleCharts = (refs, chartData) => {
+  makeDoughnutChart(refs.statusChart, "車輛狀態分布", chartData.statusDistribution);
+  makeBarChart(refs.typeChart, "車種分布", chartData.typeDistribution, true);
+  makeBarChart(refs.unitChart, "各單位車輛數", chartData.unitDistribution, true);
+  makeDoughnutChart(refs.maintenanceChart, "保養排程狀態", chartData.maintenanceDistribution);
+};

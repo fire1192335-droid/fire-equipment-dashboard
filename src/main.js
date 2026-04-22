@@ -6,13 +6,25 @@ import {
   renderFilterControls,
   renderKpis,
   renderOperations,
+  renderPageState,
   renderSourceState,
 } from "./components/dashboard.js";
+import { renderConsumableManagement } from "./components/consumables.js";
+import { renderEquipmentManagement } from "./components/equipment.js";
 import { renderTables } from "./components/tables.js";
+import { renderVehicleManagement } from "./components/vehicles.js";
 import { loadDashboardData } from "./data/dataService.js";
+import { buildConsumableMetrics } from "./utils/consumableMetrics.js";
 import { applyFilters, buildFilterOptions, createInitialFilters } from "./utils/filters.js";
 import { buildDashboardMetrics } from "./utils/metrics.js";
-import { renderCharts } from "./utils/charts.js";
+import { buildEquipmentManagementMetrics } from "./utils/equipmentMetrics.js";
+import { buildVehicleMetrics } from "./utils/vehicleMetrics.js";
+import {
+  renderCharts,
+  renderConsumableCharts,
+  renderEquipmentCharts,
+  renderVehicleCharts,
+} from "./utils/charts.js";
 
 const appElement = document.querySelector("#app");
 
@@ -94,18 +106,29 @@ const main = async () => {
       filters: createInitialFilters(),
       activePreset: "all",
       viewMode: "battalion",
+      activePage: "overview",
     };
 
     const rerender = () => {
       const filteredData = applyFilters(data, state.filters);
       const metrics = buildDashboardMetrics(filteredData);
+      const equipmentMetrics = buildEquipmentManagementMetrics(filteredData);
+      const consumableMetrics = buildConsumableMetrics(filteredData);
+      const vehicleMetrics = buildVehicleMetrics(filteredData);
 
       renderSourceState(refs, data);
+      renderPageState(refs, state.activePage);
       renderFilterControls(refs, options, state.filters, state.activePreset, state.viewMode);
       renderKpis(refs, metrics.summary);
       renderOperations(refs, metrics.operations, state.viewMode, state.filters.unit);
       renderCharts(refs.charts, metrics.charts);
       renderTables(refs.tables, metrics.tables);
+      renderEquipmentManagement(refs, equipmentMetrics);
+      renderEquipmentCharts(refs.equipment.charts, equipmentMetrics.charts);
+      renderConsumableManagement(refs, consumableMetrics);
+      renderConsumableCharts(refs.consumables.charts, consumableMetrics.charts);
+      renderVehicleManagement(refs, vehicleMetrics);
+      renderVehicleCharts(refs.vehicles.charts, vehicleMetrics.charts);
     };
 
     refs.filtersForm.addEventListener("change", () => {
@@ -170,6 +193,13 @@ const main = async () => {
           };
         }
 
+        rerender();
+      });
+    });
+
+    refs.pageButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.activePage = button.dataset.page;
         rerender();
       });
     });

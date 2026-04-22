@@ -4,6 +4,12 @@ export const appConfig = {
   sheetNames: {
     equipment: "Equipment_Master",
     repairs: "Repair_Control",
+    consumableMaster: "Consumable_Master",
+    consumableInventory: "Consumable_Inventory",
+    consumableRestock: "Consumable_Restock",
+    vehicleMaster: "Vehicle_Master",
+    vehicleMaintenance: "Vehicle_Maintenance",
+    vehicleRepair: "Vehicle_Repair",
   },
   providerStrategy: ["googleSheets", "mock"],
   maxRows: {
